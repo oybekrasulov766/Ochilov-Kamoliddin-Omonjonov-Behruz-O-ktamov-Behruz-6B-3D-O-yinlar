@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>3D O‘YINLAR TO‘PLAMI | FNAF + TANK + ACR</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #0a0a0a, #1a1a2e);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .main-menu {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0a0a0a, #1a0000);
+            z-index: 200; overflow-y: auto; padding: 20px;
+        }
+        .menu-header { text-align: center; padding: 30px 0 20px; }
+        .menu-header h1 { font-size: 48px; color: #ff0000; text-shadow: 0 0 20px red; }
+        .menu-header p { color: #ffaa00; margin-top: 10px; }
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px; max-width: 1400px; margin: 0 auto; padding: 20px;
+        }
+        .game-card {
+            background: rgba(0,0,0,0.7); border: 2px solid #8b0000;
+            border-radius: 20px; padding: 20px; text-align: center;
+            transition: 0.3s; cursor: pointer; backdrop-filter: blur(5px);
+        }
+        .game-card:hover { transform: translateY(-10px); border-color: #ff0000; box-shadow: 0 0 30px rgba(255,0,0,0.3); }
+        .game-icon { font-size: 80px; margin-bottom: 15px; }
+        .game-title { font-size: 22px; font-weight: bold; color: #ff4444; margin-bottom: 10px; }
+        .game-desc { font-size: 12px; color: #88ff88; margin-bottom: 15px; }
+        .play-btn {
+            background: #2a0000; border: 1px solid #ff0000; color: #ff8888;
+            padding: 8px 20px; border-radius: 30px; cursor: pointer; font-size: 16px;
+        }
+        .play-btn:hover { background: #8b0000; color: white; }
+        .game-window {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000; z-index: 300; display: none; flex-direction: column;
+        }
+        .game-header {
+            background: #1a0000; padding: 10px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid #ff0000; flex-wrap: wrap; gap: 10px;
+        }
+        .game-header h2 { color: #ff4444; font-size: 18px; }
+        .header-buttons { display: flex; gap: 10px; }
+        .restart-btn, .back-btn {
+            padding: 5px 20px; border-radius: 20px; cursor: pointer; font-size: 14px;
+        }
+        .restart-btn { background: #2a2a00; border: 1px solid #ffff00; color: #ffff88; }
+        .back-btn { background: #2a0000; border: 1px solid #ff0000; color: #ff8888; }
+        .game-content { flex: 1; position: relative; background: #0a0a0a; cursor: crosshair; }
+        .hide { display: none !important; }
+        .crosshair {
+            position: absolute; width: 30px; height: 30px;
+            pointer-events: none; z-index: 1000; transform: translate(-50%, -50%);
+        }
+        .crosshair::before, .crosshair::after {
+            content: ''; position: absolute; background-color: #ff0000;
+            box-shadow: 0 0 4px white;
+        }
+        .crosshair::before { top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%); }
+        .crosshair::after { top: 0; left: 50%; width: 2px; height: 100%; transform: translateX(-50%); }
+        .record-notification {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #1a0000; padding: 15px 30px; border-radius: 50px;
+            font-size: 24px; font-weight: bold; font-family: monospace;
+            z-index: 2000; animation: pulse 0.5s ease; white-space: nowrap;
+            box-shadow: 0 0 30px gold;
+        }
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+        .fnaf-ui {
+            position: absolute; bottom: 20px; left: 20px;
+            background: rgba(0,0,0,0.8); color: #0f0;
+            padding: 8px 15px; border-radius: 20px;
+            font-family: monospace; font-size: 14px; z-index: 100;
+        }
+        .fnaf-camera-screen {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 400px; height: 300px; background: #000;
+            border: 3px solid #0f0; border-radius: 10px;
+            display: none; flex-direction: column;
+            z-index: 150; background: #0a2a0a;
+        }
+        .fnaf-camera-screen.active { display: flex; }
+        .fnaf-camera-header {
+            background: #000; color: #0f0; padding: 5px;
+            text-align: center; border-bottom: 1px solid #0f0;
+        }
+        .fnaf-camera-body {
+            flex: 1; display: flex; justify-content: center;
+            align-items: center; font-size: 60px; color: #0f0;
+        }
+        .fnaf-camera-footer {
+            background: #000; color: #0f0; padding: 5px;
+            text-align: center; font-size: 10px;
+            border-top: 1px solid #0f0;
+        }
+    </style>
+</head>
+<body>
+<div class="main-menu" id="mainMenu">
+    <div class="menu-header">
+        <h1>🎮 3D O'YINLAR TO'PLAMI 🎮</h1>
+        <p>3D ACR GONKA | 3D TANK | 3D FNAF (Tugmalar: 1-4, K, L, R, ESC)</p>
+    </div>
+    <div class="games-grid" id="gamesGrid"></div>
+</div>
+<div class="game-window" id="gameWindow">
+    <div class="game-header">
+        <h2 id="gameTitle">O'yin</h2>
+        <div class="header-buttons">
+            <button class="restart-btn" onclick="restartCurrentGame()">🔄 QAYTA O'YNASH</button>
+            <button class="back-btn" onclick="closeGame()">🏠 MENYUGA QAYTISH</button>
+        </div>
+    </div>
+    <div class="game-content" id="gameContent"></div>
+</div>
+
+<script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/" } }
+</script>
+
+<script>
+    function getRecord(gameId) {
+        const saved = localStorage.getItem(`record_${gameId}`);
+        return saved ? parseInt(saved) : 0;
+    }
+    function setRecord(gameId, score) {
+        const currentRecord = getRecord(gameId);
+        if (score > currentRecord) {
+            localStorage.setItem(`record_${gameId}`, score);
+            const notification = document.createElement('div');
+            notification.className = 'record-notification';
+            notification.innerHTML = `🏆 YANGI REKORD! 🏆<br>${score}`;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 2000);
+            return true;
+        }
+        return false;
+    }
+
+    const GAMES_LIST = [
+        { id: "acr3d", name: "🏎️ ACR GONKA 3D", desc: "3D shaharda BMW drift va tezlik!", icon: "🏎️" },
+        { id: "tank3d", name: "🎮 3D TANK JANGI", desc: "3D tank jangi - sekin harakat, nishonga otish", icon: "🎮" },
+        { id: "fnaf3d", name: "👹 3D FNAF", desc: "Qo'rqinchli tungi qo'riqchi | 1-4 K L R ESC", icon: "👹" },
+        { id: "snake", name: "🐍 Snake", desc: "Klassik ilon o'yini", icon: "🐍" },
+        { id: "flappy", name: "🐦 Flappy Bird", desc: "To'siqlardan uchib o't", icon: "🐦" },
+        { id: "memory", name: "🧠 Memory Card", desc: "Juftlikni top", icon: "🧠" },
+        { id: "game2048", name: "🔢 2048", desc: "Raqamlarni birlashtir", icon: "🔢" },
+        { id: "tetris", name: "🧩 Tetris", desc: "Bloklarni joylashtir", icon: "🧩" },
+        { id: "tictac", name: "❌ Tic Tac Toe", desc: "3x3 krestlik-nolik", icon: "❌" },
+        { id: "rps", name: "✊ RPS", desc: "Tosh qaychi qog'oz", icon: "✊" },
+        { id: "omad", name: "🎲 Omad", desc: "Raqam top, yut", icon: "🎲" }
+    ];
+
+    let currentGameId = null, active3D = false, threeRenderer = null, animFrame = null, gameInterval = null, currentRestart = null;
+
+    function buildMenu() {
+        const grid = document.getElementById('gamesGrid');
+        grid.innerHTML = '';
+        for (const game of GAMES_LIST) {
+            const record = getRecord(game.id);
+            const card = document.createElement('div');
+            card.className = 'game-card';
+            card.innerHTML = `
+                <div class="game-icon">${game.icon}</div>
+                <div class="game-title">${game.name}</div>
+                <div class="game-desc">${game.desc}</div>
+                <div style="color:#ffd700; margin-bottom:10px;">🏆 REKORD: ${record}</div>
+                <button class="play-btn" data-id="${game.id}">🎮 O'YNASH</button>
+            `;
+            card.querySelector('.play-btn').onclick = () => openGame(game.id);
+            grid.appendChild(card);
+        }
+    }
+
+    function openGame(gameId) {
+        currentGameId = gameId;
+        document.getElementById('mainMenu').style.display = 'none';
+        document.getElementById('gameWindow').style.display = 'flex';
+        document.getElementById('gameTitle').innerHTML = GAMES_LIST.find(g => g.id === gameId)?.name || gameId;
+
+        if (active3D && threeRenderer) { threeRenderer.dispose(); active3D = false; }
+        if (animFrame) cancelAnimationFrame(animFrame);
+        if (gameInterval) clearInterval(gameInterval);
+
+        const content = document.getElementById('gameContent');
+        content.innerHTML = '';
+        const cross = document.querySelector('.crosshair');
+        if (cross) cross.remove();
+
+        if (gameId === 'acr3d') currentRestart = () => startACR3D(content, gameId);
+        else if (gameId === 'tank3d') currentRestart = () => startTank3D(content, gameId);
+        else if (gameId === 'fnaf3d') currentRestart = () => startFNAF3D(content, gameId);
+        else if (gameId === 'snake') currentRestart = () => startSnake(content, gameId);
+        else if (gameId === 'flappy') currentRestart = () => startFlappy(content, gameId);
+        else if (gameId === 'memory') currentRestart = () => startMemory(content, gameId);
+        else if (gameId === 'game2048') currentRestart = () => start2048(content, gameId);
+        else if (gameId === 'tetris') currentRestart = () => startTetris(content, gameId);
+        else if (gameId === 'tictac') currentRestart = () => startTicTac(content, gameId);
+        else if (gameId === 'rps') currentRestart = () => startRPS(content, gameId);
+        else if (gameId === 'omad') currentRestart = () => startOmad(content, gameId);
+        currentRestart();
+    }
+
+    window.restartCurrentGame = function() {
+        if (currentRestart) {
+            const content = document.getElementById('gameContent');
+            content.innerHTML = '';
+            if (active3D && threeRenderer) { threeRenderer.dispose(); active3D = false; }
+            if (animFrame) cancelAnimationFrame(animFrame);
+            if (gameInterval) clearInterval(gameInterval);
+            const cross = document.querySelector('.crosshair');
+            if (cross) cross.remove();
+            currentRestart();
+        }
+    };
+    window.closeGame = function() {
+        if (active3D && threeRenderer) threeRenderer.dispose();
+        if (animFrame) cancelAnimationFrame(animFrame);
+        if (gameInterval) clearInterval(gameInterval);
+        document.getElementById('gameWindow').style.display = 'none';
+        document.getElementById('mainMenu').style.display = 'block';
+        buildMenu();
+    };
+
+    // ==================== FNAF 3D (TO'LIQ ISHLAYDI) ====================
+    function startFNAF3D(container, gameId) {
+        active3D = true;
+        const record = getRecord(gameId);
+        
+        // HTML elementlar
+        const fnafContainer = document.createElement('div');
+        fnafContainer.style.width = '100%';
+        fnafContainer.style.height = '100%';
+        fnafContainer.style.position = 'relative';
+        fnafContainer.style.background = '#0a0a0a';
+        container.appendChild(fnafContainer);
+        
+        // UI panel
+        const uiDiv = document.createElement('div');
+        uiDiv.className = 'fnaf-ui';
+        fnafContainer.appendChild(uiDiv);
+        
+        // Kamera oynasi
+        const cameraScreen = document.createElement('div');
+        cameraScreen.className = 'fnaf-camera-screen';
+        cameraScreen.innerHTML = `
+            <div class="fnaf-camera-header" id="cameraName">KAMERA 1 - KORIDOR</div>
+            <div class="fnaf-camera-body" id="cameraView">📹</div>
+            <div class="fnaf-camera-footer">[K] Yopish | [1][2][3][4] Kameralar</div>
+        `;
+        fnafContainer.appendChild(cameraScreen);
+        
+        // O'yin holati
+        let night = 1;
+        let time = 0;
+        let battery = 100;
+        let leftDoorClosed = false;
+        let rightDoorClosed = false;
+        let cameraOpen = false;
+        let currentCamera = 1;
+        let gameRunning = true;
+        let gameOver = false;
+        let gameWin = false;
+        let jumpScare = false;
+        
+        // Maxluqlar
+        let monsterLeft = 0; // 0=yo'q, 1=koridor, 2=eshik oldi
+        let monsterRight = 0;
+        let monsterVent = 0;
+        
+        function getTimeString() {
+            let hour = 12 + Math.floor((time / 100) * 6);
+            let minute = Math.floor(((time / 100) * 360) % 60);
+            if (hour >= 12) hour = hour > 12 ? hour - 12 : 12;
+            if (hour === 0) hour = 12;
+            return `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        }
+        
+        function updateUI() {
+            if (gameWin) {
+                uiDiv.innerHTML = `⭐ SIZ YUTDINGIZ! ${night} TUN ⭐<br>🏆 REKORD: ${record} tun`;
+                return;
+            }
+            if (gameOver || jumpScare) {
+                uiDiv.innerHTML = `💀 SIZ O'LDINGIZ! TUN ${night} 💀<br>🏆 REKORD: ${record} tun<br>🔄 QAYTA O'YNASH UCHUN TUGMANI BOSING`;
+                return;
+            }
+            uiDiv.innerHTML = `🌙 TUN ${night}  🔋 ${Math.floor(battery)}%  🕒 ${getTimeString()}<br>🚪 CHAP: ${leftDoorClosed ? '🔒 YOPIQ' : 'OCHIQ'}  |  O'NG: ${rightDoorClosed ? '🔒 YOPIQ' : 'OCHIQ'}<br>🏆 REKORD: ${record} tun<br>🎮 [1-4] Kameralar | [K] Kamera | [L] Chap | [R] O'ng | [ESC] Pause`;
+            
+            // Kamera oynasini yangilash
+            if (cameraOpen) {
+                const cameraBody = document.getElementById('cameraView');
+                const cameraName = document.getElementById('cameraName');
+                const names = {1: 'KAMERA 1 - CHAP KORIDOR', 2: 'KAMERA 2 - O\'NG KORIDOR', 3: 'KAMERA 3 - VENTILYATSIYA', 4: 'KAMERA 4 - TASHQARI'};
+                cameraName.innerHTML = names[currentCamera];
+                
+                let hasMonster = false;
+                if (currentCamera === 1 && monsterLeft >= 1 && night > 1) hasMonster = true;
+                if (currentCamera === 2 && monsterRight >= 1 && night > 1) hasMonster = true;
+                if (currentCamera === 3 && monsterVent > 0 && night > 1) hasMonster = true;
+                
+                if (hasMonster && night > 1) {
+                    cameraBody.innerHTML = '👹⚠️ MAXLUQ BOR! ⚠️👹';
+                    cameraBody.style.color = '#ff0000';
+                    cameraBody.style.fontSize = '40px';
+                } else {
+                    cameraBody.innerHTML = '📹✅ HAMMA TINCH ✅📹';
+                    cameraBody.style.color = '#0f0';
+                    cameraBody.style.fontSize = '40px';
+                }
+            }
+        }
+        
+        function updateGame() {
+            if (!gameRunning || gameOver || gameWin || jumpScare) return;
+            
+            // Vaqt o'tishi (1-tunda tez)
+            let speed = night === 1 ? 1.2 : 0.6;
+            time += speed;
+            
+            // Batareya
+            let drain = 0.025;
+            if (cameraOpen) drain *= 1.5;
+            if (leftDoorClosed || rightDoorClosed) drain *= 1.2;
+            if (night !== 1) drain *= 1.5;
+            battery = Math.max(0, battery - drain);
+            
+            if (battery <= 0 && night !== 1) {
+                jumpScare = true;
+                gameRunning = false;
+                updateUI();
+                return;
+            }
+            
+            // Tun tugadi
+            if (time >= 100) {
+                if (night >= 5) {
+                    gameWin = true;
+                    gameRunning = false;
+                    if (night > record) setRecord(gameId, night);
+                    updateUI();
+                    return;
+                } else {
+                    night++;
+                    time = 0;
+                    battery = 100;
+                    monsterLeft = 0;
+                    monsterRight = 0;
+                    monsterVent = 0;
+                    updateUI();
+                    return;
+                }
+            }
+            
+            // 1-tunda maxluq yo'q
+            if (night === 1) {
+                updateUI();
+                return;
+            }
+            
+            // Qiyinchilik
+            let difficulty = (night - 1) * 0.6 + (time / 100) * 1.2;
+            
+            // Chap maxluq
+            if (Math.random() < 0.003 * difficulty && monsterLeft === 0) monsterLeft = 1;
+            if (monsterLeft === 1 && Math.random() < 0.012 * difficulty) {
+                monsterLeft = 2;
+                if (!leftDoorClosed) jumpScare = true;
+            }
+            if (leftDoorClosed && monsterLeft === 2) monsterLeft = 0;
+            
+            // O'ng maxluq
+            if (Math.random() < 0.003 * difficulty && monsterRight === 0) monsterRight = 1;
+            if (monsterRight === 1 && Math.random() < 0.012 * difficulty) {
+                monsterRight = 2;
+                if (!rightDoorClosed) jumpScare = true;
+            }
+            if (rightDoorClosed && monsterRight === 2) monsterRight = 0;
+            
+            // Ventilyatsiya maxluqi
+            if (Math.random() < 0.002 * difficulty && monsterVent === 0) monsterVent = 1;
+            if (monsterVent === 1) {
+                monsterVent += Math.floor(difficulty * 3);
+                if (monsterVent >= 100) jumpScare = true;
+            }
+            
+            updateUI();
+        }
+        
+        // Klaviatura boshqaruvi
+        function keyHandler(e) {
+            if (!gameRunning || gameOver || gameWin || jumpScare) return;
+            
+            const key = e.key.toLowerCase();
+            
+            if (key === '1') currentCamera = 1;
+            if (key === '2') currentCamera = 2;
+            if (key === '3') currentCamera = 3;
+            if (key === '4') currentCamera = 4;
+            
+            if (key === 'k') {
+                cameraOpen = !cameraOpen;
+                if (cameraOpen) {
+                    cameraScreen.classList.add('active');
+                } else {
+                    cameraScreen.classList.remove('active');
+                }
+                updateUI();
+            }
+            
+            if (key === 'l') {
+                leftDoorClosed = !leftDoorClosed;
+                if (leftDoorClosed && monsterLeft === 2) monsterLeft = 0;
+                updateUI();
+            }
+            
+            if (key === 'r') {
+                rightDoorClosed = !rightDoorClosed;
+                if (rightDoorClosed && monsterRight === 2) monsterRight = 0;
+                updateUI();
+            }
+            
+            if (key === 'escape') {
+                if (confirm("O'yinni to'xtatib, menyuga qaytasizmi?")) {
+                    closeGame();
+                }
+            }
+        }
+        
+        document.addEventListener('keydown', keyHandler);
+        
+        // Jump scare effekti
+        function showJumpScare() {
+            if (jumpScare && !gameOver) {
+                gameOver = true;
+                gameRunning = false;
+                const jumpDiv = document.createElement('div');
+                jumpDiv.style.position = 'fixed';
+                jumpDiv.style.top = 0;
+                jumpDiv.style.left = 0;
+                jumpDiv.style.width = '100%';
+                jumpDiv.style.height = '100%';
+                jumpDiv.style.background = '#ff0000';
+                jumpDiv.style.display = 'flex';
+                jumpDiv.style.justifyContent = 'center';
+                jumpDiv.style.alignItems = 'center';
+                jumpDiv.style.zIndex = 1000;
+                jumpDiv.style.animation = 'pulse 0.1s infinite';
+                jumpDiv.innerHTML = '<div style="font-size:80px; color:white; text-align:center;">👹💀 SIZ O\'LDINGIZ! 💀👹</div>';
+                fnafContainer.appendChild(jumpDiv);
+                setTimeout(() => jumpDiv.remove(), 2000);
+                updateUI();
+            }
+        }
+        
+        // O'yin tsikli
+        function gameLoop() {
+            if (!active3D) return;
+            updateGame();
+            showJumpScare();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        gameLoop();
+        updateUI();
+        
+        // 3D Three.js sahna (oddiy xona uchun)
+        import('three').then(THREE => {
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x050510);
+            
+            const camera = new THREE.PerspectiveCamera(75, fnafContainer.clientWidth / fnafContainer.clientHeight, 0.1, 1000);
+            camera.position.set(0, 1.2, 2.2);
+            
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(fnafContainer.clientWidth, fnafContainer.clientHeight);
+            fnafContainer.appendChild(renderer.domElement);
+            threeRenderer = renderer;
+            
+            // Xona
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(5, 4), new THREE.MeshStandardMaterial({ color: 0x1a1a2a }));
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = 0;
+            scene.add(floor);
+            
+            const backWall = new THREE.Mesh(new THREE.BoxGeometry(5, 2.5, 0.2), new THREE.MeshStandardMaterial({ color: 0x2a1a1a }));
+            backWall.position.set(0, 1.2, -1.9);
+            scene.add(backWall);
+            
+            const desk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 1), new THREE.MeshStandardMaterial({ color: 0x4a2a1a }));
+            desk.position.set(0, 0.7, 0.6);
+            scene.add(desk);
+            
+            const laptop = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), new THREE.MeshStandardMaterial({ color: 0x333333 }));
+            laptop.position.set(0, 0.77, 0.55);
+            scene.add(laptop);
+            
+            const ambient = new THREE.AmbientLight(0x222233);
+            scene.add(ambient);
+            const light = new THREE.DirectionalLight(0xff8866, 0.5);
+            light.position.set(2, 3, 2);
+            scene.add(light);
+            
+            function animate3D() {
+                if (!active3D) return;
+                requestAnimationFrame(animate3D);
+                renderer.render(scene, camera);
+            }
+            animate3D();
+        });
+    }
+
+    // ==================== ACR 3D ====================
+    function startACR3D(container, gameId) {
+        active3D = true;
+        const record = getRecord(gameId);
+        import('three').then(THREE => {
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a3a);
+            scene.fog = new THREE.Fog(0x1a1a3a, 50, 100);
+            const camera = new THREE.PerspectiveCamera(65, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 3.5, 8);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+            threeRenderer = renderer;
+            
+            // Yo'l
+            const roadMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+            const road = new THREE.Mesh(new THREE.PlaneGeometry(20, 300), roadMat);
+            road.rotation.x = -Math.PI / 2;
+            road.position.y = -0.3;
+            road.receiveShadow = true;
+            scene.add(road);
+            for (let i = -150; i < 150; i += 8) {
+                const line = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 2), new THREE.MeshStandardMaterial({ color: 0xffff00 }));
+                line.position.set(0, -0.2, i);
+                scene.add(line);
+            }
+            for (let i = -150; i < 150; i += 3) {
+                const left = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+                left.position.set(-4, -0.2, i);
+                scene.add(left);
+                const right = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+                right.position.set(4, -0.2, i);
+                scene.add(right);
+            }
+            
+            // Avtomobil
+            const car = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 1.8), new THREE.MeshStandardMaterial({ color: 0x2266cc, metalness: 0.8 }));
+            body.position.y = 0;
+            car.add(body);
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 1.0), new THREE.MeshStandardMaterial({ color: 0x1a4488 }));
+            roof.position.y = 0.35;
+            car.add(roof);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+            [-0.6, 0.6].forEach(x => { [-0.7, 0.7].forEach(z => {
+                const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 16), wheelMat);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(x, -0.15, z);
+                car.add(wheel);
+            })});
+            scene.add(car);
+            
+            const ambient = new THREE.AmbientLight(0x404060);
+            scene.add(ambient);
+            const sun = new THREE.DirectionalLight(0xffccaa, 0.8);
+            sun.position.set(5, 10, 5);
+            scene.add(sun);
+            
+            let carZ = 0, carX = 0, speed = 0, score = 0, gameRunning = true;
+            const keys = { w: false, s: false, a: false, d: false };
+            const traffic = [];
+            for (let i = -50; i < 0; i += 20) {
+                const tCar = new THREE.Group();
+                const tBody = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.35, 1.5), new THREE.MeshStandardMaterial({ color: 0xcc6644 }));
+                tCar.add(tBody);
+                tCar.position.set((Math.random() - 0.5) * 3.5, -0.1, i);
+                scene.add(tCar);
+                traffic.push(tCar);
+            }
+            
+            document.addEventListener('keydown', (e) => { if (gameRunning) { const k = e.key.toLowerCase(); if (k === 'w') keys.w = true; if (k === 's') keys.s = true; if (k === 'a') keys.a = true; if (k === 'd') keys.d = true; } });
+            document.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (k === 'w') keys.w = false; if (k === 's') keys.s = false; if (k === 'a') keys.a = false; if (k === 'd') keys.d = false; });
+            
+            const ui = document.createElement('div');
+            ui.style.position = 'absolute'; ui.style.bottom = '20px'; ui.style.left = '20px';
+            ui.style.color = '#fff'; ui.style.background = 'rgba(0,0,0,0.7)';
+            ui.style.padding = '10px'; ui.style.borderRadius = '10px';
+            ui.style.fontFamily = 'monospace'; ui.style.zIndex = '100';
+            container.appendChild(ui);
+            
+            function update() {
+                if (!gameRunning) return;
+                if (keys.w && speed < 8) speed += 0.2;
+                if (keys.s && speed > -4) speed -= 0.2;
+                if (!keys.w && !keys.s) speed *= 0.98;
+                if (keys.a && speed !== 0) carX -= 0.04 * Math.abs(speed) / 8;
+                if (keys.d && speed !== 0) carX += 0.04 * Math.abs(speed) / 8;
+                carX = Math.max(-3, Math.min(3, carX));
+                carZ += speed * 0.15;
+                score += Math.abs(speed) * 0.3;
+                car.position.x = carX;
+                car.position.z = carZ;
+                camera.position.x = carX * 0.3;
+                camera.position.z = carZ + 6;
+                camera.lookAt(carX, 0, carZ);
+                for (let t of traffic) {
+                    t.position.z += speed * 0.08;
+                    if (t.position.z > carZ + 20) {
+                        t.position.z = carZ - 60;
+                        t.position.x = (Math.random() - 0.5) * 3;
+                        score += 10;
+                    }
+                    if (Math.abs(t.position.x - carX) < 1.1 && Math.abs(t.position.z - carZ) < 1.8) gameRunning = false;
+                }
+                if (Math.abs(carX) > 3.5) gameRunning = false;
+                ui.innerHTML = `🏁 BALL: ${Math.floor(score)}<br>🏆 REKORD: ${record}<br>🚗 TEZLIK: ${Math.floor(Math.abs(speed) * 15)} km/h<br>🎮 W=oldinga S=orqaga A/D=burilish`;
+                if (!gameRunning) {
+                    ui.innerHTML += `<br><span style="color:red">💥 GAME OVER! QAYTA O'YNASH TUGMASINI BOSING 💥</span>`;
+                    if (Math.floor(score) > record) setRecord(gameId, Math.floor(score));
+                }
+            }
+            function animate() { if (active3D) { requestAnimationFrame(animate); update(); renderer.render(scene, camera); } }
+            animate();
+        });
+    }
+
+    // ==================== 3D TANK ====================
+    function startTank3D(container, gameId) {
+        active3D = true;
+        const record = getRecord(gameId);
+        const crosshair = document.createElement('div');
+        crosshair.className = 'crosshair';
+        crosshair.innerHTML = '<div class="dot"></div>';
+        document.body.appendChild(crosshair);
+        
+        import('three').then(THREE => {
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x2d5a2c);
+            const camera = new THREE.PerspectiveCamera(60, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.set(0, 10, 15);
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            container.appendChild(renderer.domElement);
+            threeRenderer = renderer;
+            
+            const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x3a5a3a }));
+            ground.rotation.x = -Math.PI / 2;
+            ground.position.y = -0.5;
+            ground.receiveShadow = true;
+            scene.add(ground);
+            const gridHelper = new THREE.GridHelper(40, 30, 0x88ff88, 0x44aa44);
+            gridHelper.position.y = -0.4;
+            scene.add(gridHelper);
+            
+            const tank = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.5, 1.6), new THREE.MeshStandardMaterial({ color: 0x2e8b57 }));
+            body.position.y = 0;
+            tank.add(body);
+            const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.4, 12), new THREE.MeshStandardMaterial({ color: 0x228b22 }));
+            turret.position.y = 0.45;
+            tank.add(turret);
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.9, 8), new THREE.MeshStandardMaterial({ color: 0x444444 }));
+            barrel.rotation.x = Math.PI / 2;
+            barrel.position.set(0, 0.65, 0.7);
+            tank.add(barrel);
+            scene.add(tank);
+            
+            const enemies = [];
+            for (let i = -12; i <= 12; i += 6) {
+                if (Math.abs(i) < 2) continue;
+                const eGroup = new THREE.Group();
+                eGroup.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 1.5), new THREE.MeshStandardMaterial({ color: 0xcc3333 })));
+                eGroup.position.set(i, -0.2, -14);
+                scene.add(eGroup);
+                enemies.push(eGroup);
+            }
+            
+            const ambient = new THREE.AmbientLight(0x444455);
+            scene.add(ambient);
+            const sun = new THREE.DirectionalLight(0xffccaa, 0.9);
+            sun.position.set(5, 12, 5);
+            scene.add(sun);
+            
+            let tankX = 0, tankZ = 5, score = 0, gameRunning = true, canShoot = true;
+            const keys = { w: false, s: false, a: false, d: false };
+            const bullets = [];
+            const mouse = { x: 0, y: 0 };
+            
+            document.addEventListener('keydown', (e) => { if (gameRunning) { const k = e.key.toLowerCase(); if (k === 'w') keys.w = true; if (k === 's') keys.s = true; if (k === 'a') keys.a = true; if (k === 'd') keys.d = true; } });
+            document.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (k === 'w') keys.w = false; if (k === 's') keys.s = false; if (k === 'a') keys.a = false; if (k === 'd') keys.d = false; });
+            
+            container.addEventListener('mousemove', (e) => {
+                const rect = container.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                crosshair.style.left = e.clientX + 'px';
+                crosshair.style.top = e.clientY + 'px';
+                tank.children[1].rotation.y = Math.atan2(mouse.x * 10, -8) * 0.5;
+            });
+            
+            container.addEventListener('click', () => {
+                if (!gameRunning || !canShoot) return;
+                const bullet = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0xffaa66 }));
+                bullet.position.set(tankX, 0.7, tankZ);
+                scene.add(bullet);
+                bullets.push({ mesh: bullet, dirX: mouse.x * 0.4, dirZ: -1 });
+                canShoot = false;
+                setTimeout(() => canShoot = true, 500);
+            });
+            
+            const ui = document.createElement('div');
+            ui.style.position = 'absolute'; ui.style.bottom = '20px'; ui.style.left = '20px';
+            ui.style.color = '#0f0'; ui.style.background = 'rgba(0,0,0,0.7)';
+            ui.style.padding = '10px'; ui.style.borderRadius = '10px';
+            ui.style.fontFamily = 'monospace'; ui.style.zIndex = '100';
+            container.appendChild(ui);
+            
+            function update() {
+                if (!gameRunning) return;
+                if (keys.w) tankZ -= 0.08;
+                if (keys.s) tankZ += 0.08;
+                if (keys.a) tankX -= 0.08;
+                if (keys.d) tankX += 0.08;
+                tankX = Math.max(-12, Math.min(12, tankX));
+                tankZ = Math.max(-12, Math.min(12, tankZ));
+                tank.position.set(tankX, 0, tankZ);
+                
+                for (let i = 0; i < bullets.length; i++) {
+                    bullets[i].mesh.position.x += bullets[i].dirX * 0.25;
+                    bullets[i].mesh.position.z += bullets[i].dirZ * 0.35;
+                    if (bullets[i].mesh.position.z < -20 || Math.abs(bullets[i].mesh.position.x) > 20) {
+                        scene.remove(bullets[i].mesh);
+                        bullets.splice(i, 1); i--; continue;
+                    }
+                    for (let j = 0; j < enemies.length; j++) {
+                        if (Math.abs(bullets[i].mesh.position.x - enemies[j].position.x) < 1 &&
+                            Math.abs(bullets[i].mesh.position.z - enemies[j].position.z) < 1) {
+                            scene.remove(bullets[i].mesh);
+                            bullets.splice(i, 1);
+                            scene.remove(enemies[j]);
+                            enemies.splice(j, 1);
+                            score++;
+                            i--; break;
+                        }
+                    }
+                }
+                
+                for (let e of enemies) {
+                    const dx = tankX - e.position.x;
+                    const dz = tankZ - e.position.z;
+                    const dist = Math.hypot(dx, dz);
+                    if (dist > 0.1) {
+                        e.position.x += (dx / dist) * 0.04;
+                        e.position.z += (dz / dist) * 0.04;
+                    }
+                    if (Math.abs(e.position.x - tankX) < 1.1 && Math.abs(e.position.z - tankZ) < 1.1) gameRunning = false;
+                }
+                
+                if (enemies.length < 5 && Math.random() < 0.008) {
+                    const newEnemy = new THREE.Group();
+                    newEnemy.add(new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 1.5), new THREE.MeshStandardMaterial({ color: 0xcc3333 })));
+                    newEnemy.position.set((Math.random() - 0.5) * 14, -0.2, -16);
+                    scene.add(newEnemy);
+                    enemies.push(newEnemy);
+                }
+                
+                camera.position.x = tankX;
+                camera.position.z = tankZ + 10;
+                camera.position.y = 7;
+                camera.lookAt(tankX, 0, tankZ);
+                
+                ui.innerHTML = `💀 O'LDIRILGAN: ${score}<br>🏆 REKORD: ${record}<br>🎮 W A S D - sekin harakat | 🎯 NISHONGA OTISH`;
+                if (!gameRunning) {
+                    ui.innerHTML += `<br><span style="color:red">💥 GAME OVER! QAYTA O'YNASH TUGMASINI BOSING 💥</span>`;
+                    if (score > record) setRecord(gameId, score);
+                }
+            }
+            
+            function animate() { if (active3D) { requestAnimationFrame(animate); update(); renderer.render(scene, camera); } }
+            animate();
+        });
+    }
+
+    // ==================== 2D O'YINLAR ====================
+    function createCanvas(container, w, h) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.style.maxWidth = '95%'; c.style.maxHeight = '95%';
+        container.appendChild(c);
+        return c;
+    }
+
+    function startSnake(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 500, 500);
+        const ctx = canvas.getContext('2d');
+        let snake = [[10,10],[9,10],[8,10]], dir = [1,0], food = [15,15], score = 0, gameEnd = false;
+        const interval = setInterval(() => {
+            if (gameEnd) return;
+            let head = [snake[0][0]+dir[0], snake[0][1]+dir[1]];
+            if (head[0]===food[0] && head[1]===food[1]) { snake.unshift(head); score++; food=[Math.floor(Math.random()*25), Math.floor(Math.random()*25)]; }
+            else { snake.unshift(head); snake.pop(); }
+            if (head[0]<0 || head[0]>=25 || head[1]<0 || head[1]>=25) gameEnd=true;
+            for (let i=1;i<snake.length;i++) if (snake[i][0]===head[0] && snake[i][1]===head[1]) gameEnd=true;
+            ctx.fillStyle='#000'; ctx.fillRect(0,0,500,500);
+            ctx.fillStyle='#0f0'; for(let s of snake) ctx.fillRect(s[0]*20,s[1]*20,18,18);
+            ctx.fillStyle='#f00'; ctx.fillRect(food[0]*20,food[1]*20,18,18);
+            ctx.fillStyle='#fff'; ctx.fillText(`Score: ${score}  🏆 REKORD: ${record}`,10,30);
+            if (gameEnd) { ctx.fillStyle='#f00'; ctx.font='30px monospace'; ctx.fillText('GAME OVER',150,250); if (score > record) setRecord(gameId, score); }
+        }, 110);
+        document.addEventListener('keydown', (e) => {
+            if (gameEnd) return;
+            const k = e.key;
+            if (k==='ArrowUp' && dir[1]!==1) dir=[0,-1];
+            if (k==='ArrowDown' && dir[1]!==-1) dir=[0,1];
+            if (k==='ArrowLeft' && dir[0]!==1) dir=[-1,0];
+            if (k==='ArrowRight' && dir[0]!==-1) dir=[1,0];
+        });
+        gameInterval = interval;
+    }
+
+    function startFlappy(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 600, 400);
+        const ctx = canvas.getContext('2d');
+        let birdY=200, vel=0, pipeX=500, pipeGap=110, score=0, gameOver=false, pipeHeight=150;
+        const interval = setInterval(() => {
+            if (gameOver) return;
+            vel+=0.5; birdY+=vel; pipeX-=3;
+            if (pipeX<-50) { pipeX=600; pipeHeight=Math.random()*(400-pipeGap-50)+30; score++; }
+            if (birdY<0 || birdY+30>400) gameOver=true;
+            if (birdY<pipeHeight+30 && birdY+30>pipeHeight && pipeX<100 && pipeX+50>70) gameOver=true;
+            if (birdY+30>pipeHeight+pipeGap && birdY<pipeHeight+pipeGap+30 && pipeX<100 && pipeX+50>70) gameOver=true;
+            ctx.fillStyle='#87CEEB'; ctx.fillRect(0,0,600,400);
+            ctx.fillStyle='#f90'; ctx.fillRect(pipeX,0,50,pipeHeight); ctx.fillRect(pipeX,pipeHeight+pipeGap,50,400-pipeHeight-pipeGap);
+            ctx.fillStyle='#ff0'; ctx.fillRect(70,birdY,30,30);
+            ctx.fillStyle='#000'; ctx.fillText(`Score: ${score}  🏆 REKORD: ${record}`,20,40);
+            if (gameOver) { ctx.fillStyle='red'; ctx.font='30px monospace'; ctx.fillText('GAME OVER',200,180); if (score > record) setRecord(gameId, score); }
+        }, 20);
+        document.addEventListener('keydown', (e) => { if (e.code==='Space') { if (!gameOver) vel = -8; } });
+        gameInterval = interval;
+    }
+
+    function startMemory(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 500, 500);
+        const ctx = canvas.getContext('2d');
+        const icons = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼'];
+        let cards = [...icons, ...icons];
+        for (let i=cards.length-1; i>0; i--) { let j=Math.floor(Math.random()*(i+1)); [cards[i],cards[j]]=[cards[j],cards[i]]; }
+        let opened=[], matched=Array(16).fill(false), lock=false, moves=0;
+        function draw() {
+            ctx.fillStyle='#1a2a1a'; ctx.fillRect(0,0,500,500);
+            for (let i=0;i<16;i++) {
+                let x=(i%4)*100+20, y=Math.floor(i/4)*100+50;
+                ctx.fillStyle = matched[i] ? '#0a0' : '#333';
+                ctx.fillRect(x,y,80,80);
+                if (opened.includes(i) || matched[i]) { ctx.fillStyle='#fff'; ctx.font='40px monospace'; ctx.fillText(cards[i], x+25, y+55); }
+            }
+            ctx.fillStyle='#0f0'; ctx.fillText(`Moves: ${moves}  🏆 REKORD: ${record}`,20,30);
+            if (matched.every(v=>v===true)) { ctx.fillStyle='#ff0'; ctx.font='25px monospace'; ctx.fillText('YOU WIN!',150,450); if (record===0 || moves < record) setRecord(gameId, moves); }
+        }
+        canvas.addEventListener('click', (e) => {
+            if (lock) return;
+            const rect = canvas.getBoundingClientRect(), scaleX=500/rect.width, scaleY=500/rect.height;
+            const mx=(e.clientX-rect.left)*scaleX, my=(e.clientY-rect.top)*scaleY;
+            const col=Math.floor(mx/100), row=Math.floor((my-50)/100);
+            if (col<0 || col>3 || row<0 || row>3) return;
+            const idx=row*4+col;
+            if (matched[idx] || opened.includes(idx)) return;
+            if (opened.length===1) {
+                opened.push(idx); moves++; draw();
+                if (cards[opened[0]]===cards[idx]) { matched[opened[0]]=true; matched[idx]=true; opened=[]; if (matched.every(v=>v===true)) draw(); }
+                else { lock=true; setTimeout(()=>{ opened=[]; lock=false; draw(); },800); }
+            } else { opened=[idx]; }
+            draw();
+        });
+        draw();
+    }
+
+    function start2048(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 400, 400);
+        const ctx = canvas.getContext('2d');
+        let grid = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+        let score = 0;
+        function addRand() { let empty=[]; for(let i=0;i<4;i++) for(let j=0;j<4;j++) if(grid[i][j]===0) empty.push([i,j]); if(empty.length){ let [x,y]=empty[Math.floor(Math.random()*empty.length)]; grid[x][y]=Math.random()<0.9?2:4; } }
+        function draw() {
+            ctx.fillStyle='#bbada0'; ctx.fillRect(0,0,400,400);
+            for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
+                let val=grid[i][j], x=j*100, y=i*100;
+                ctx.fillStyle= val ? '#eee4da' : '#cdc1b4'; ctx.fillRect(x+5,y+5,90,90);
+                if(val){ ctx.fillStyle='#776e65'; ctx.font='bold 30px monospace'; ctx.fillText(val,x+38,y+60); }
+            }
+            ctx.fillStyle='#fff'; ctx.fillText(`Score: ${score}  🏆 REKORD: ${record}`,10,30);
+        }
+        function move(dx,dy) {
+            let moved=false;
+            for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
+                let x=i, y=j;
+                while(x+dx>=0 && x+dx<4 && y+dy>=0 && y+dy<4) {
+                    if(grid[x+dx][y+dy]===0) { [grid[x+dx][y+dy],grid[x][y]]=[grid[x][y],0]; moved=true; x+=dx; y+=dy; }
+                    else if(grid[x+dx][y+dy]===grid[x][y] && grid[x][y]!==0) { 
+                        let newVal = grid[x+dx][y+dy]*2;
+                        score += newVal;
+                        grid[x+dx][y+dy] = newVal;
+                        grid[x][y]=0; moved=true;
+                        if (score > record) setRecord(gameId, score);
+                        break;
+                    } else break;
+                }
+            }
+            if (moved) addRand(); draw();
+        }
+        addRand(); addRand(); draw();
+        document.addEventListener('keydown', (e) => {
+            if (e.key==='ArrowUp') move(-1,0);
+            if (e.key==='ArrowDown') move(1,0);
+            if (e.key==='ArrowLeft') move(0,-1);
+            if (e.key==='ArrowRight') move(0,1);
+        });
+    }
+
+    function startTetris(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 300, 500);
+        const ctx = canvas.getContext('2d');
+        let board = Array(20).fill().map(()=>Array(10).fill(0));
+        let shapes = [[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]]];
+        let piece = shapes[0], px=3, py=0;
+        let score = 0;
+        function draw() {
+            ctx.fillStyle='#000'; ctx.fillRect(0,0,300,500);
+            for(let i=0;i<20;i++) for(let j=0;j<10;j++) if(board[i][j]) { ctx.fillStyle='#0f0'; ctx.fillRect(j*30,i*25,28,23); }
+            for(let i=0;i<piece.length;i++) for(let j=0;j<piece[0].length;j++) if(piece[i][j]) { ctx.fillStyle='#f00'; ctx.fillRect((px+j)*30,(py+i)*25,28,23); }
+            ctx.fillStyle='#fff'; ctx.fillText(`Score: ${score}  🏆 REKORD: ${record}`,10,30);
+        }
+        function merge() {
+            for(let i=0;i<piece.length;i++) for(let j=0;j<piece[0].length;j++) if(piece[i][j]) board[py+i][px+j]=1;
+            for(let i=0;i<20;i++) {
+                let full = true;
+                for(let j=0;j<10;j++) if(board[i][j]===0) full=false;
+                if(full) {
+                    for(let k=i;k>0;k--) board[k]=[...board[k-1]];
+                    board[0]=Array(10).fill(0);
+                    score += 100;
+                    if (score > record) setRecord(gameId, score);
+                }
+            }
+        }
+        const interval = setInterval(() => {
+            py++;
+            if (py+piece.length>20 || piece.some((r,i)=>r.some((v,j)=>v && board[py+i]?.[px+j]))) {
+                py--; merge(); py=0; px=3; piece = shapes[Math.floor(Math.random()*shapes.length)];
+            }
+            draw();
+        }, 400);
+        document.addEventListener('keydown', (e) => {
+            if (e.key==='ArrowLeft') px = Math.max(0, px-1);
+            if (e.key==='ArrowRight') px = Math.min(10-piece[0].length, px+1);
+            draw();
+        });
+        gameInterval = interval;
+        draw();
+    }
+
+    function startTicTac(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 300, 300);
+        const ctx = canvas.getContext('2d');
+        let board = Array(9).fill(null), turn='X', gameEnd=false, moves=0;
+        function draw() {
+            ctx.fillStyle='#fff'; ctx.fillRect(0,0,300,300);
+            for(let i=1;i<3;i++) { ctx.fillStyle='#000'; ctx.fillRect(i*100,0,3,300); ctx.fillRect(0,i*100,300,3); }
+            for(let i=0;i<9;i++) { let x=(i%3)*100+40, y=Math.floor(i/3)*100+70; if(board[i]) ctx.fillText(board[i],x,y); }
+            ctx.fillStyle='#000'; ctx.fillText(`🏆 REKORD: ${record} harakat`,10,280);
+        }
+        function checkWin() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let w of wins) if (board[w[0]] && board[w[0]]===board[w[1]] && board[w[1]]===board[w[2]]) { gameEnd=true; draw(); return true; }
+            if (board.every(v=>v)) { gameEnd=true; draw(); return true; }
+            return false;
+        }
+        canvas.addEventListener('click', (e) => {
+            if (gameEnd) return;
+            const rect = canvas.getBoundingClientRect(), scaleX=300/rect.width, scaleY=300/rect.height;
+            const mx=(e.clientX-rect.left)*scaleX, my=(e.clientY-rect.top)*scaleY;
+            const col=Math.floor(mx/100), row=Math.floor(my/100), idx=row*3+col;
+            if (board[idx]===null) {
+                board[idx]=turn; moves++; draw();
+                if (!checkWin()) turn = turn==='X'?'O':'X';
+                draw();
+                if (gameEnd && (record===0 || moves < record)) setRecord(gameId, moves);
+            }
+        });
+        draw();
+    }
+
+    function startRPS(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 400, 300);
+        const ctx = canvas.getContext('2d');
+        let userScore = 0, compScore = 0;
+        function drawGame(user,comp,res) {
+            ctx.fillStyle='#0a0f1a'; ctx.fillRect(0,0,400,300);
+            ctx.fillStyle='#0f0'; ctx.fillText(`Siz: ${userScore}  Komp: ${compScore}  🏆 REKORD: ${record}`,100,40);
+            if(user) ctx.fillText(`Siz: ${user}`,170,120);
+            if(comp) ctx.fillText(`Komp: ${comp}`,170,170);
+            if(res) ctx.fillText(res,170,230);
+        }
+        function play(choice) {
+            const opts=['tosh','qaychi','qogoz']; const comp=opts[Math.floor(Math.random()*3)];
+            let result='';
+            if (choice===comp) result="Durang!";
+            else if ((choice==='tosh' && comp==='qaychi')||(choice==='qaychi' && comp==='qogoz')||(choice==='qogoz' && comp==='tosh')) { result="Siz yutdingiz!"; userScore++; }
+            else { result="Kompyuter yutdi!"; compScore++; }
+            drawGame(choice,comp,result);
+            if (userScore > record) setRecord(gameId, userScore);
+        }
+        const btnDiv = document.createElement('div');
+        btnDiv.style.position='absolute'; btnDiv.style.bottom='20px'; btnDiv.style.left='50%';
+        btnDiv.style.transform='translateX(-50%)'; btnDiv.style.display='flex'; btnDiv.style.gap='10px';
+        btnDiv.style.zIndex='100';
+        ['tosh','qaychi','qogoz'].forEach(t => { let b = document.createElement('button'); b.textContent=t; b.onclick=()=>play(t); btnDiv.appendChild(b); });
+        container.appendChild(btnDiv);
+        drawGame(null,null,null);
+    }
+
+    function startOmad(container, gameId) {
+        const record = getRecord(gameId);
+        const canvas = createCanvas(container, 400, 300);
+        const ctx = canvas.getContext('2d');
+        let secret = Math.floor(Math.random()*100)+1, score = 0;
+        function draw(msg) {
+            ctx.fillStyle='#000'; ctx.fillRect(0,0,400,300);
+            ctx.fillStyle='#0f0'; ctx.fillText(`Ball: ${score}  🏆 REKORD: ${record}`,20,40);
+            ctx.fillText(msg || "1-100 oralig'ida son top",20,100);
+        }
+        const input = document.createElement('input'); input.placeholder="son"; input.type="number";
+        const btn = document.createElement('button'); btn.textContent="Taxmin";
+        const div = document.createElement('div');
+        div.style.position='absolute'; div.style.bottom='20px'; div.style.left='50%';
+        div.style.transform='translateX(-50%)'; div.style.display='flex'; div.style.gap='10px';
+        div.style.zIndex='100';
+        div.appendChild(input); div.appendChild(btn);
+        container.appendChild(div);
+        btn.onclick = () => {
+            let guess = parseInt(input.value);
+            if (guess===secret) { score++; secret=Math.floor(Math.random()*100)+1; draw("To'g'ri! +1 ball"); if (score > record) setRecord(gameId, score); }
+            else if (guess<secret) draw("Kichik. Kattaroq son");
+            else draw("Katta. Kichikroq son");
+            input.value='';
+        };
+        draw("O'yin boshlandi");
+    }
+
+    buildMenu();
+</script>
+</body>
+</html>
